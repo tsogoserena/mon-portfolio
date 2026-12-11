@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import photoProfil from "../assets/images/profile.jpg"
 import  imgNexusops  from '../assets/images/nexus.png';
 import imgShosea from '../assets/images/shosea.png';
+import monix from '../assets/images/monix.png';
 import imgKollectiv from '../assets/images/kolllectiv.png';
 import imgLuxurybox from '../assets/images/a.sluxury.png';
 import imgLumencrm from '../assets/images/lumencrm.png';
@@ -65,7 +66,7 @@ export default function Portfolio() {
   ];
 
   const tools = [
-    "React", "TypeScript", "TailwindCSS", "JavaScript", "Node.js", "Express.js", "PowerBI", "SQL", "Git", "HTML", "CSS", "figma"
+    "React", "TypeScript", "TailwindCSS", "JavaScript", "Node.js", "Express.js", "Nest.js", "Next.js", "Expo", "PowerBI", "SQL", "Git", "HTML", "CSS", "figma"
   ];
 
   const projects = [
@@ -104,6 +105,14 @@ export default function Portfolio() {
       description: "Application iOS/Android avec paiement, panier et notifications.",
       image: imgShosea,
       link: "#"
+    },
+    {
+      category: "EXPO",
+      title: "App mobile Monix cartes bancaires virtuelle",
+      description: "Application mobile pour la creation de vos cartes bancaire virtuelle USD afin de faciliter vos paiements en ligne",
+      image: monix,
+      link: "#",
+      imageClass: "object-contain object-center p-4 sm:p-6"
     },
     {
       category: "Frontend",
@@ -324,18 +333,34 @@ export default function Portfolio() {
             <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-white tracking-tight">Outils du <span className="text-orange-500">quotidien</span>.</h2>
           </div>
         </div>
-        <div className="w-full relative flex items-center bg-zinc-950/10 py-4 border-y border-zinc-900/30">
+
+        <div className="w-full relative bg-zinc-950/10 py-4 border-y border-zinc-900/30">
           <div className="absolute left-0 top-0 bottom-0 w-24 bg-gradient-to-r from-black to-transparent z-20 pointer-events-none"></div>
           <div className="absolute right-0 top-0 bottom-0 w-24 bg-gradient-to-l from-black to-transparent z-20 pointer-events-none"></div>
-          <div className="animate-marquee flex items-center gap-4">
+          <div className="animate-marquee flex w-max">
+            <div className="flex items-center gap-4 pr-4">
+              {tools.map((tool, idx) => (
+                <div key={`set1-${idx}`} className="flex items-center gap-2 px-5 py-2.5 rounded-full border border-zinc-900/80 bg-zinc-950/40 font-mono text-xs sm:text-sm text-zinc-400 select-none whitespace-nowrap hover:border-orange-500/20 hover:text-white transition-colors">
+                  <span className="text-orange-500/60 font-bold">#</span>{tool}
+                </div>
+              ))}
+            </div>
+            <div className="flex items-center gap-4 pr-4" aria-hidden="true">
+              {tools.map((tool, idx) => (
+                <div key={`set2-${idx}`} className="flex items-center gap-2 px-5 py-2.5 rounded-full border border-zinc-900/80 bg-zinc-950/40 font-mono text-xs sm:text-sm text-zinc-400 select-none whitespace-nowrap hover:border-orange-500/20 hover:text-white transition-colors">
+                  <span className="text-orange-500/60 font-bold">#</span>{tool}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="max-w-7xl mx-auto px-6 mt-10">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
             {tools.map((tool, idx) => (
-              <div key={`set1-${idx}`} className="flex items-center gap-2 px-5 py-2.5 rounded-full border border-zinc-900/80 bg-zinc-950/40 font-mono text-xs sm:text-sm text-zinc-400 select-none hover:border-orange-500/20 hover:text-white transition-colors">
-                <span className="text-orange-500/60 font-bold">#</span>{tool}
-              </div>
-            ))}
-            {tools.map((tool, idx) => (
-              <div key={`set2-${idx}`} className="flex items-center gap-2 px-5 py-2.5 rounded-full border border-zinc-900/80 bg-zinc-950/40 font-mono text-xs sm:text-sm text-zinc-400 select-none hover:border-orange-500/20 hover:text-white transition-colors">
-                <span className="text-orange-500/60 font-bold">#</span>{tool}
+              <div key={idx} className="group rounded-2xl border border-zinc-900 bg-zinc-950/40 px-4 py-5 text-center backdrop-blur-sm transition-all duration-200 hover:border-orange-500/30 hover:bg-zinc-900/40">
+                <span className="block text-orange-500/70 font-mono text-xs mb-2">#</span>
+                <span className="text-sm sm:text-base font-medium text-zinc-200 group-hover:text-white">{tool}</span>
               </div>
             ))}
           </div>
@@ -362,11 +387,11 @@ export default function Portfolio() {
                 idx === 6 ? 'md:col-span-2' : ''
               }`}
             >
-              <div className="w-full h-48 sm:h-64 overflow-hidden border-b border-zinc-900/80 relative">
+              <div className={`w-full h-48 sm:h-64 overflow-hidden border-b border-zinc-900/80 relative ${project.imageClass ? 'bg-zinc-900/40' : ''}`}>
                 <img 
                   src={project.image} 
                   alt={project.title} 
-                  className="w-full h-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+                  className={`w-full h-full transition-transform duration-500 ease-out group-hover:scale-[1.03] ${project.imageClass ?? 'object-cover object-top'}`}
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-zinc-950/40 to-transparent pointer-events-none" />
               </div>
