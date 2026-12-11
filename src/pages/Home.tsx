@@ -1,660 +1,482 @@
-import { useState, useEffect, useRef, useCallback } from "react";
 
-// ─── Types ───────────────────────────────────────────────────────────────────
-interface Project {
-  title: string;
-  desc: string;
-  tags: string[];
-  type: "web" | "mobile" | "data";
-  emoji: string;
-  color: string;
-}
+import React, { useState } from 'react';
+import photoProfil from "../assets/images/profile.jpg"
+import  imgNexusops  from '../assets/images/nexus.png';
+import imgShosea from '../assets/images/shosea.png';
+import monix from '../assets/images/monix.png';
+import imgKollectiv from '../assets/images/kolllectiv.png';
+import imgLuxurybox from '../assets/images/a.sluxury.png';
+import imgLumencrm from '../assets/images/lumencrm.png';
+import imgVineta from '../assets/images/vineta.png';
+import imgDrepanocare from '../assets/images/drepanocare.png';
 
-interface Skill {
-  name: string;
-  level: number;
-  category: string;
-}
-
-// ─── Data ────────────────────────────────────────────────────────────────────
-const TYPED_STRINGS = [
-  "Fullstack Developer",
-  "React & React Native",
-  "Data Analyst · Power BI",
-  "JavaScript Architect",
-  "Mobile App Builder",
-];
-
-const PROJECTS: Project[] = [
-  {
-    title: "NexusFlow ERP",
-    desc: "Plateforme logistique import/export avec tableau de bord en temps réel, gestion des entrepôts et suivi des expéditions.",
-    tags: ["React", "Node.js", "Express", "PostgreSQL"],
-    type: "web",
-    emoji: "🚀",
-    color: "#7C3AED",
-  },
-  {
-    title: "Lumen CRM",
-    desc: "CRM analytique avec pipeline de vente interactif, KPIs en temps réel et visualisations Recharts avancées.",
-    tags: ["React", "TypeScript", "Tailwind", "Recharts"],
-    type: "web",
-    emoji: "💡",
-    color: "#06B6D4",
-  },
-  {
-    title: "TrackMobile",
-    desc: "Application de tracking livraison cross-platform avec notifications push, cartes et scan de codes-barres.",
-    tags: ["React Native", "Expo", "Redux", "Firebase"],
-    type: "mobile",
-    emoji: "📱",
-    color: "#8B5CF6",
-  },
-  {
-    title: "SalesIntelligence BI",
-    desc: "Dashboard Power BI connecté à Azure SQL pour l'analyse des ventes, prévisions et segmentation client.",
-    tags: ["Power BI", "DAX", "Azure SQL", "Python"],
-    type: "data",
-    emoji: "📊",
-    color: "#0EA5E9",
-  },
-  {
-    title: "StoreApp",
-    desc: "E-commerce mobile avec paiement intégré, gestion panier offline-first et synchronisation temps réel.",
-    tags: ["React Native", "Stripe", "Node.js", "MongoDB"],
-    type: "mobile",
-    emoji: "🛍️",
-    color: "#A855F7",
-  },
-  {
-    title: "DataPulse Analytics",
-    desc: "Outil d'analyse de données opérationnelles avec rapports automatisés, alertes et export Excel dynamique.",
-    tags: ["Power BI", "Excel", "Python", "SQL"],
-    type: "data",
-    emoji: "📈",
-    color: "#22D3EE",
-  },
-];
-
-const SKILLS: Skill[] = [
-  { name: "React.js", level: 95, category: "Frontend" },
-  { name: "TypeScript", level: 88, category: "Frontend" },
-  { name: "React Native", level: 90, category: "Mobile" },
-  { name: "Expo", level: 85, category: "Mobile" },
-  { name: "Node.js", level: 87, category: "Backend" },
-  { name: "Express.js", level: 85, category: "Backend" },
-  { name: "Power BI", level: 92, category: "Data" },
-  { name: "DAX / SQL", level: 88, category: "Data" },
-  { name: "Python", level: 75, category: "Data" },
-  { name: "PostgreSQL", level: 80, category: "Backend" },
-  { name: "MongoDB", level: 78, category: "Backend" },
-  { name: "Git / CI-CD", level: 85, category: "DevOps" },
-];
-
-const STATS = [
-  { value: 30, label: "Projets livrés", suffix: "+" },
-  { value: 5, label: "Années d'expérience", suffix: "" },
-  { value: 98, label: "Clients satisfaits", suffix: "%" },
-  { value: 12, label: "Apps mobiles", suffix: "" },
-];
-
-// ─── Hooks ───────────────────────────────────────────────────────────────────
-function useTypewriter(strings: string[], speed = 80, pause = 2000) {
-  const [displayed, setDisplayed] = useState("");
-  const [idx, setIdx] = useState(0);
-  const [charIdx, setCharIdx] = useState(0);
-  const [deleting, setDeleting] = useState(false);
-
-  useEffect(() => {
-    const current = strings[idx];
-    let timeout: ReturnType<typeof setTimeout>;
-
-    if (!deleting && charIdx < current.length) {
-      timeout = setTimeout(() => setCharIdx((c) => c + 1), speed);
-    } else if (!deleting && charIdx === current.length) {
-      timeout = setTimeout(() => setDeleting(true), pause);
-    } else if (deleting && charIdx > 0) {
-      timeout = setTimeout(() => setCharIdx((c) => c - 1), speed / 2);
-    } else if (deleting && charIdx === 0) {
-      setDeleting(false);
-      setIdx((i) => (i + 1) % strings.length);
-    }
-    setDisplayed(current.slice(0, charIdx));
-    return () => clearTimeout(timeout);
-  }, [charIdx, deleting, idx, strings, speed, pause]);
-
-  return displayed;
-}
-
-function useInView(threshold = 0.15) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(false);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const obs = new IntersectionObserver(
-      ([e]) => { if (e.isIntersecting) { setVisible(true); obs.disconnect(); } },
-      { threshold }
-    );
-    obs.observe(el);
-    return () => obs.disconnect();
-  }, [threshold]);
-  return { ref, visible };
-}
-
-function useCounter(target: number, visible: boolean, duration = 1800) {
-  const [count, setCount] = useState(0);
-  useEffect(() => {
-    if (!visible) return;
-    let start = 0;
-    const step = target / (duration / 16);
-    const interval = setInterval(() => {
-      start += step;
-      if (start >= target) { setCount(target); clearInterval(interval); }
-      else setCount(Math.floor(start));
-    }, 16);
-    return () => clearInterval(interval);
-  }, [target, visible, duration]);
-  return count;
-}
-
-// ─── Particles ───────────────────────────────────────────────────────────────
-function Particles() {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const canvas = canvasRef.current!;
-    const ctx = canvas.getContext("2d")!;
-    let animId: number;
-    const resize = () => { canvas.width = canvas.offsetWidth; canvas.height = canvas.offsetHeight; };
-    resize();
-    window.addEventListener("resize", resize);
-
-    const particles = Array.from({ length: 60 }, () => ({
-      x: Math.random() * canvas.width,
-      y: Math.random() * canvas.height,
-      r: Math.random() * 2 + 0.5,
-      vx: (Math.random() - 0.5) * 0.4,
-      vy: (Math.random() - 0.5) * 0.4,
-      alpha: Math.random() * 0.5 + 0.1,
-    }));
-
-    const draw = () => {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      particles.forEach((p) => {
-        p.x += p.vx; p.y += p.vy;
-        if (p.x < 0) p.x = canvas.width;
-        if (p.x > canvas.width) p.x = 0;
-        if (p.y < 0) p.y = canvas.height;
-        if (p.y > canvas.height) p.y = 0;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(124,58,237,${p.alpha})`;
-        ctx.fill();
-      });
-      // draw connections
-      particles.forEach((a, i) => {
-        particles.slice(i + 1).forEach((b) => {
-          const dx = a.x - b.x, dy = a.y - b.y;
-          const dist = Math.sqrt(dx * dx + dy * dy);
-          if (dist < 120) {
-            ctx.beginPath();
-            ctx.moveTo(a.x, a.y);
-            ctx.lineTo(b.x, b.y);
-            ctx.strokeStyle = `rgba(124,58,237,${0.12 * (1 - dist / 120)})`;
-            ctx.lineWidth = 0.5;
-            ctx.stroke();
-          }
-        });
-      });
-      animId = requestAnimationFrame(draw);
-    };
-    draw();
-    return () => { cancelAnimationFrame(animId); window.removeEventListener("resize", resize); };
-  }, []);
-  return <canvas ref={canvasRef} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none" }} />;
-}
-
-// ─── StatCard ─────────────────────────────────────────────────────────────────
-function StatCard({ value, label, suffix }: { value: number; label: string; suffix: string }) {
-  const { ref, visible } = useInView();
-  const count = useCounter(value, visible);
-  return (
-    <div ref={ref} style={{
-      background: "rgba(124,58,237,0.08)", border: "1px solid rgba(124,58,237,0.2)",
-      borderRadius: 16, padding: "28px 24px", textAlign: "center",
-      transition: "transform 0.3s, box-shadow 0.3s",
-    }}
-      onMouseEnter={e => { (e.currentTarget as HTMLDivElement).style.transform = "translateY(-6px)"; (e.currentTarget as HTMLDivElement).style.boxShadow = "0 20px 60px rgba(124,58,237,0.25)"; }}
-      onMouseLeave={e => { (e.currentTarget as HTMLDivElement).style.transform = "translateY(0)"; (e.currentTarget as HTMLDivElement).style.boxShadow = "none"; }}
-    >
-      <div style={{ fontSize: 42, fontWeight: 800, fontFamily: "'Space Grotesk', sans-serif", background: "linear-gradient(135deg,#7C3AED,#06B6D4)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>
-        {count}{suffix}
-      </div>
-      <div style={{ color: "#94A3B8", fontSize: 14, marginTop: 6, fontFamily: "'Inter', sans-serif" }}>{label}</div>
-    </div>
-  );
-}
-
-// ─── SkillBar ─────────────────────────────────────────────────────────────────
-function SkillBar({ skill, visible }: { skill: Skill; visible: boolean }) {
-  const catColor: Record<string, string> = {
-    Frontend: "#7C3AED", Mobile: "#8B5CF6", Backend: "#06B6D4", Data: "#0EA5E9", DevOps: "#22D3EE",
-  };
-  const color = catColor[skill.category] || "#7C3AED";
-  return (
-    <div style={{ marginBottom: 16 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
-        <span style={{ color: "#F8FAFC", fontFamily: "'Inter',sans-serif", fontSize: 14 }}>{skill.name}</span>
-        <span style={{ color: color, fontFamily: "'JetBrains Mono',monospace", fontSize: 13 }}>{skill.level}%</span>
-      </div>
-      <div style={{ background: "rgba(255,255,255,0.06)", borderRadius: 999, height: 6, overflow: "hidden" }}>
-        <div style={{
-          height: "100%", borderRadius: 999,
-          background: `linear-gradient(90deg, ${color}, ${color}88)`,
-          width: visible ? `${skill.level}%` : "0%",
-          transition: "width 1.2s cubic-bezier(0.16,1,0.3,1)",
-        }} />
-      </div>
-    </div>
-  );
-}
-
-// ─── ProjectCard ──────────────────────────────────────────────────────────────
-function ProjectCard({ project, delay }: { project: Project; delay: number }) {
-  const { ref, visible } = useInView();
-  const [hovered, setHovered] = useState(false);
-  return (
-    <div ref={ref} style={{
-        opacity: visible ? 1 : 0,
-        transform: hovered
-          ? "translateY(-8px)"
-          : visible
-          ? "translateY(0)"
-          : "translateY(40px)",
-        transition: `opacity 0.7s ${delay}ms, transform 0.5s ${delay}ms cubic-bezier(0.16,1,0.3,1), box-shadow 0.3s, background 0.3s, border-color 0.3s`,
-        background: hovered ? "rgba(255,255,255,0.07)" : "rgba(255,255,255,0.03)",
-        border: `1px solid ${hovered ? project.color + "55" : "rgba(255,255,255,0.08)"}`,
-        borderRadius: 20,
-        padding: 28,
-        cursor: "pointer",
-        boxShadow: hovered ? `0 24px 60px ${project.color}20` : "none",
-      }}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-    >
-      <div style={{ fontSize: 36, marginBottom: 12 }}>{project.emoji}</div>
-      <div style={{
-        display: "inline-block", fontSize: 11, fontFamily: "'JetBrains Mono',monospace",
-        color: project.color, background: `${project.color}18`,
-        border: `1px solid ${project.color}33`, borderRadius: 999,
-        padding: "3px 10px", marginBottom: 12, textTransform: "uppercase", letterSpacing: 1,
-      }}>
-        {project.type === "web" ? "Web App" : project.type === "mobile" ? "Mobile" : "Data / BI"}
-      </div>
-      <h3 style={{ color: "#F8FAFC", fontFamily: "'Space Grotesk',sans-serif", fontSize: 19, fontWeight: 700, marginBottom: 10, margin: "0 0 10px" }}>{project.title}</h3>
-      <p style={{ color: "#94A3B8", fontFamily: "'Inter',sans-serif", fontSize: 14, lineHeight: 1.65, margin: "0 0 16px" }}>{project.desc}</p>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-        {project.tags.map((t) => (
-          <span key={t} style={{
-            fontSize: 12, fontFamily: "'JetBrains Mono',monospace", color: "#94A3B8",
-            background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)",
-            borderRadius: 6, padding: "2px 8px",
-          }}>{t}</span>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-// ─── Main Portfolio ───────────────────────────────────────────────────────────
 export default function Portfolio() {
-  const [activeFilter, setActiveFilter] = useState<"all" | "web" | "mobile" | "data">("all");
-  const [menuOpen, setMenuOpen] = useState(false);
-  const typed = useTypewriter(TYPED_STRINGS);
-  const { ref: skillsRef, visible: skillsVisible } = useInView();
-  const { ref: aboutRef, visible: aboutVisible } = useInView();
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
 
-  const filtered = PROJECTS.filter((p) => activeFilter === "all" || p.type === activeFilter);
+  const stats = [
+    { value: "+1", label: "ANS D'EXPÉRIENCE" },
+    { value: "+5", label: "PROJETS LIVRÉS" },
+    { value: "+1", label: "DASHBOARDS BI" },
+    { value: "100%", label: "ENGAGEMENT" },
+  ];
 
-  const scrollTo = useCallback((id: string) => {
-    document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
-    setMenuOpen(false);
-  }, []);
+  const competences = [
+    {
+      title: "Fullstack Web & Mobile",
+      description: "Applications web et mobiles performantes, du backend au frontend.",
+      tags: ["React", "React Native", "Node.js"],
+      icon: <svg className="w-5 h-5 text-orange-500" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M10.5 1.5H13.5A2.25 2.25 0 0115.75 3.75v16.5a2.25 2.25 0 01-2.25 2.25H10.5a2.25 2.25 0 01-2.25-2.25V3.75A2.25 2.25 0 0110.5 1.5zM12 18.75h.008v.008H12v-.008z" /></svg>
+    },
+    {
+      title: "Data Analyst & PowerBI",
+      description: "Analyse, visualisation et storytelling de données business.",
+      tags: ["PowerBI", "SQL", "Python"],
+      icon: <svg className="w-5 h-5 text-orange-500" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" /></svg>
+    },
+    {
+      title: "Frontend Moderne",
+      description: "Interfaces réactives, accessibles et soignées au pixel.",
+      tags: ["React", "TypeScript", "Tailwind"],
+      icon: <svg className="w-5 h-5 text-orange-500" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M9.53 16.122a3 3 0 00-5.78 1.128 2.25 2.25 0 01-2.4 2.245 4.5 4.5 0 008.4-2.245c0-.399-.078-.78-.22-1.128zm0 0a15.998 15.998 0 003.388-1.62m-3.388 1.62a15.094 15.094 0 01-3.473-1.47m7.041-4.13a16.201 16.201 0 003.969-2.527 4.5 4.5 0 00-6.364-6.364 16.201 16.201 0 00-2.527 3.969m6.922 4.922a15.316 15.316 0 01-3.698-3.698m3.698 3.698l-5.656-5.656m0 0a15.316 15.316 0 013.698 3.698L13.03 9.423z" /></svg>
+    },
+    {
+      title: "Backend & APIs",
+      description: "APIs REST robustes, scalables et bien documentées.",
+      tags: ["Express", "Node.js", "REST"],
+      icon: <svg className="w-5 h-5 text-orange-500" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M6 6.878V6a2.25 2.25 0 012.25-2.25h7.5A2.25 2.25 0 0118 6v.878m-12 0c.235-.083.487-.128.75-.128h10.5c.263 0 .515.045.75.128m-12 0A2.25 2.25 0 004.5 9v.878m13.5-3A2.25 2.25 0 0119.5 9v.878m-15 0a2.247 2.247 0 00.75-.128h10.5c.263 0 .515.045.75.128m-12 0A2.25 2.25 0 004.5 12v.878m13.5-3A2.25 2.25 0 0119.5 12v.878m-15 0c.235-.083.487-.128.75-.128h10.5c.263 0 .515.045.75.128m-12 0A2.25 2.25 0 004.5 15v.878m13.5-3A2.25 2.25 0 0119.5 15v.878m-15 0a2.247 2.247 0 00.75-.128h10.5c.263 0 .515.045.75.128m-12 0A2.25 2.25 0 004.5 18v.75A2.25 2.25 0 006.75 21h10.5a2.25 2.25 0 002.25-2.25V18m-15 0c.235-.083.487-.128.75-.128h10.5c.263 0 .515.045.75.128" /></svg>
+    },
+    {
+      title: "Bases de données",
+      description: "Modélisation, requêtes optimisées et migrations.",
+      tags: ["PostgreSQL", "MongoDB"],
+      icon: <svg className="w-5 h-5 text-orange-500" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375m16.5 0c0-2.278-3.694-4.125-8.25-4.125S3.75 4.097 3.75 6.375m16.5 0v11.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V6.375m16.5 0v3.75m-16.5-3.75v3.75m16.5 0v3.75m-16.5-3.75v3.75" /></svg>
+    },
+    {
+      title: "Design moderne",
+      description: "creation des interfaces modernes et adapates.",
+      tags: ["Figma"],
+      icon: <svg className="w-5 h-5 text-orange-500" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375m16.5 0c0-2.278-3.694-4.125-8.25-4.125S3.75 4.097 3.75 6.375m16.5 0v11.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V6.375m16.5 0v3.75m-16.5-3.75v3.75m16.5 0v3.75m-16.5-3.75v3.75" /></svg>
+    },
+    {
+      title: "Code & Qualité",
+      description: "Architecture propre, tests et bonnes pratiques.",
+      tags: ["TypeScript", "Git", "CI/CD"],
+      icon: <svg className="w-5 h-5 text-orange-500" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M17.25 6.75L22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3l-4.5 16.5" /></svg>
+    }
+  ];
 
-  const navItems = ["À propos", "Compétences", "Projets", "Contact"];
-  const navIds = ["about", "skills", "projects", "contact"];
+  const tools = [
+    "React", "TypeScript", "TailwindCSS", "JavaScript", "Node.js", "Express.js", "Nest.js", "Next.js", "Expo", "PowerBI", "SQL", "Git", "HTML", "CSS", "figma"
+  ];
+
+  const projects = [
+    {
+      category: "Fullstack",
+      title: "NexusOPS ERP",
+      description: "Plateforme logistique import/export avec tableau de bord en temps réel, gestion des entrepôts et suivi des expéditions.",
+      image: imgNexusops,
+      link: "#"
+    },
+    
+    {
+      category: "Fullstack",
+      title: "Kollectiv",
+      description: "apllicattion de commerce social Kollectiv supprime les intermédiaires entre vendeurs et acheteurs. Découvrez, échangez, et achetez directement auprès des artisans, artistes et innovateurs — sans frustration, sans abandon..",
+      image: imgKollectiv,
+      link: "#"
+    },
+    {
+      category: "web",
+      title: "A.SLuxuryPackagingBox",
+      description: "site web pour une entreprise de conception et fabrication des coffrets et emballages haut de gamme, colorés et audacieux, pour les entreprises , les marques , et les particuliers .",
+      image: imgLuxurybox ,
+      link: "#"
+    },
+    {
+      category: "frontEnd",
+      title: "Lumen CRM",
+      description: "CRM analytique avec pipeline de vente interactif, KPIs en temps réel et visualisations Recharts avancées.",
+      image: imgLumencrm,
+      link: "#"
+    },
+    {
+      category: "React Native",
+      title: "App mobile e-commerce shosea",
+      description: "Application iOS/Android avec paiement, panier et notifications.",
+      image: imgShosea,
+      link: "#"
+    },
+    {
+      category: "EXPO",
+      title: "App mobile Monix cartes bancaires virtuelle",
+      description: "Application mobile pour la creation de vos cartes bancaire virtuelle USD afin de faciliter vos paiements en ligne",
+      image: monix,
+      link: "#",
+      imageClass: "object-contain object-center p-4 sm:p-6"
+    },
+    {
+      category: "Frontend",
+      title: "vineta plateforme de e-commerce",
+      description: "application de e-commerce .",
+      image: imgVineta,
+      link: "#"
+    },
+    {
+      category: "UI / UX design",
+      title: "Design drepanocare",
+      description: "design UI/UX de l'application de don de sante pour les personnes atteintes de drepanocytose.",
+      image: imgDrepanocare,
+      link: "#"
+    },
+    
+  ];
+
+  const handleScroll = (e: React.MouseEvent<HTMLAnchorElement>, id: string) => {
+    e.preventDefault();
+    const element = document.getElementById(id);
+    if (element) {
+      element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    setIsMenuOpen(false);
+  };
 
   return (
-    <>
-      {/* Global styles */}
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        html { scroll-behavior: smooth; }
-        body { background: #0A0F1E; color: #F8FAFC; font-family: 'Inter', sans-serif; overflow-x: hidden; }
-        ::-webkit-scrollbar { width: 6px; }
-        ::-webkit-scrollbar-track { background: #0A0F1E; }
-        ::-webkit-scrollbar-thumb { background: #7C3AED44; border-radius: 999px; }
-        ::selection { background: #7C3AED44; }
-        .section-fade { opacity: 0; transform: translateY(30px); transition: opacity 0.8s, transform 0.8s cubic-bezier(0.16,1,0.3,1); }
-        .section-fade.visible { opacity: 1; transform: translateY(0); }
-        @media (max-width: 768px) {
-          .hero-title { font-size: 36px !important; }
-          .stats-grid { grid-template-columns: repeat(2,1fr) !important; }
-          .projects-grid { grid-template-columns: 1fr !important; }
-          .skills-grid { grid-template-columns: 1fr !important; }
-          .nav-desktop { display: none !important; }
-          .nav-mobile { display: flex !important; }
-        }
-      `}</style>
-
-      {/* ── NAV ── */}
-      <nav style={{
-        position: "fixed", top: 0, left: 0, right: 0, zIndex: 100,
-        backdropFilter: "blur(20px)", background: "rgba(10,15,30,0.85)",
-        borderBottom: "1px solid rgba(124,58,237,0.15)",
-        padding: "0 clamp(20px,5vw,80px)", height: 64,
-        display: "flex", alignItems: "center", justifyContent: "space-between",
-      }}>
-        <span style={{ fontFamily: "'Space Grotesk',sans-serif", fontWeight: 700, fontSize: 18, background: "linear-gradient(135deg,#7C3AED,#06B6D4)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>
-          {"<Serena.dev />"}
-        </span>
-        <div className="nav-desktop" style={{ display: "flex", gap: 32 }}>
-          {navItems.map((item, i) => (
-            <button key={item} onClick={() => scrollTo(navIds[i])} style={{
-              background: "none", border: "none", color: "#94A3B8", fontFamily: "'Inter',sans-serif",
-              fontSize: 14, cursor: "pointer", transition: "color 0.2s", padding: 0,
-            }}
-              onMouseEnter={e => (e.currentTarget.style.color = "#F8FAFC")}
-              onMouseLeave={e => (e.currentTarget.style.color = "#94A3B8")}
-            >{item}</button>
-          ))}
-          <button onClick={() => scrollTo("contact")} style={{
-            background: "linear-gradient(135deg,#7C3AED,#6D28D9)", border: "none", color: "#fff",
-            fontFamily: "'Inter',sans-serif", fontSize: 13, fontWeight: 600,
-            padding: "8px 20px", borderRadius: 999, cursor: "pointer",
-          }}>Me contacter</button>
-        </div>
-        {/* burger */}
-        <button className="nav-mobile" onClick={() => setMenuOpen(!menuOpen)} style={{
-          display: "none", background: "none", border: "none", color: "#F8FAFC",
-          fontSize: 24, cursor: "pointer", flexDirection: "column", gap: 5, padding: 4,
-        }}>
-          <div style={{ width: 22, height: 2, background: "#F8FAFC", transition: "0.3s", transform: menuOpen ? "rotate(45deg) translate(5px,5px)" : "none" }} />
-          <div style={{ width: 22, height: 2, background: "#F8FAFC", transition: "0.3s", opacity: menuOpen ? 0 : 1 }} />
-          <div style={{ width: 22, height: 2, background: "#F8FAFC", transition: "0.3s", transform: menuOpen ? "rotate(-45deg) translate(5px,-5px)" : "none" }} />
-        </button>
-      </nav>
-
-      {/* mobile menu */}
-      {menuOpen && (
-        <div style={{
-          position: "fixed", top: 64, left: 0, right: 0, zIndex: 99,
-          background: "rgba(10,15,30,0.97)", borderBottom: "1px solid rgba(124,58,237,0.15)",
-          padding: "20px 24px", display: "flex", flexDirection: "column", gap: 16,
-        }}>
-          {navItems.map((item, i) => (
-            <button key={item} onClick={() => scrollTo(navIds[i])} style={{
-              background: "none", border: "none", color: "#94A3B8", fontSize: 16,
-              cursor: "pointer", textAlign: "left", fontFamily: "'Inter',sans-serif",
-            }}>{item}</button>
-          ))}
-        </div>
-      )}
-
-      {/* ── HERO ── */}
-      <section style={{ position: "relative", minHeight: "100vh", display: "flex", alignItems: "center", overflow: "hidden", paddingTop: 64 }}>
-        <Particles />
-        {/* gradient orbs */}
-        <div style={{ position: "absolute", top: "10%", right: "5%", width: 400, height: 400, borderRadius: "50%", background: "radial-gradient(circle,rgba(124,58,237,0.18),transparent 70%)", pointerEvents: "none", filter: "blur(40px)" }} />
-        <div style={{ position: "absolute", bottom: "10%", left: "0%", width: 300, height: 300, borderRadius: "50%", background: "radial-gradient(circle,rgba(6,182,212,0.12),transparent 70%)", pointerEvents: "none", filter: "blur(40px)" }} />
-
-        <div style={{ position: "relative", zIndex: 1, padding: "0 clamp(20px,8vw,140px)", maxWidth: 900 }}>
-          {/* badge */}
-          <div style={{
-            display: "inline-flex", alignItems: "center", gap: 8,
-            background: "rgba(124,58,237,0.12)", border: "1px solid rgba(124,58,237,0.3)",
-            borderRadius: 999, padding: "6px 16px", marginBottom: 28,
-          }}>
-            <div style={{ width: 8, height: 8, borderRadius: "50%", background: "#22C55E", boxShadow: "0 0 8px #22C55E" }} />
-            <span style={{ color: "#94A3B8", fontFamily: "'Inter',sans-serif", fontSize: 13 }}>Disponible pour de nouveaux projets</span>
+    <div className="min-h-screen bg-black text-zinc-400 font-sans bg-grid-pattern relative overflow-x-hidden selection:bg-orange-500 selection:text-white">
+      
+      {/* 1. HEADER / NAVBAR */}
+      <header className="border-b border-zinc-900/60 backdrop-blur-md sticky top-0 z-50">
+        <div className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
+          <div className="flex items-center gap-2 font-bold text-white text-lg">
+            <span className="bg-orange-500 text-black w-8 h-8 rounded-lg flex items-center justify-center font-extrabold text-base">A</span>
+            <span>Serena<span className="text-orange-500">.dev</span></span>
           </div>
-
-          <h1 className="hero-title" style={{
-            fontFamily: "'Space Grotesk',sans-serif", fontWeight: 800,
-            fontSize: "clamp(36px,5.5vw,68px)", lineHeight: 1.1, marginBottom: 16,
-          }}>
-            Bonjour, je suis{" "}
-            <span style={{ background: "linear-gradient(135deg,#7C3AED,#06B6D4)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>
-              NTSOPGO sonna ange serena
-            </span>
-          </h1>
-
-          {/* terminal typewriter */}
-          <div style={{
-            background: "rgba(0,0,0,0.4)", border: "1px solid rgba(124,58,237,0.25)",
-            borderRadius: 12, padding: "12px 20px", display: "inline-flex", alignItems: "center", gap: 10,
-            marginBottom: 28, maxWidth: "100%",
-          }}>
-            <span style={{ color: "#7C3AED", fontFamily: "'JetBrains Mono',monospace", fontSize: 15 }}>{"~$"}</span>
-            <span style={{ color: "#06B6D4", fontFamily: "'JetBrains Mono',monospace", fontSize: 15 }}>{typed}</span>
-            <span style={{
-              width: 2, height: 18, background: "#7C3AED", display: "inline-block",
-              animation: "blink 1s step-end infinite",
-            }} />
-          </div>
-          <style>{`@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }`}</style>
-
-          <p style={{
-            color: "#94A3B8", fontFamily: "'Inter',sans-serif", fontSize: "clamp(15px,1.8vw,18px)",
-            lineHeight: 1.75, maxWidth: 560, marginBottom: 40,
-          }}>
-            Développeuse Fullstack passionnée, je conçois des applications web performantes, des apps mobiles cross-platform et transforme vos données en insights visuels avec Power BI.
-          </p>
-
-          <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
-            <button onClick={() => scrollTo("projects")} style={{
-              background: "linear-gradient(135deg,#7C3AED,#6D28D9)", border: "none", color: "#fff",
-              fontFamily: "'Space Grotesk',sans-serif", fontWeight: 600, fontSize: 15,
-              padding: "14px 32px", borderRadius: 12, cursor: "pointer",
-              boxShadow: "0 8px 32px rgba(124,58,237,0.35)", transition: "transform 0.2s, box-shadow 0.2s",
-            }}
-              onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.transform = "translateY(-2px)"; (e.currentTarget as HTMLButtonElement).style.boxShadow = "0 12px 40px rgba(124,58,237,0.5)"; }}
-              onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.transform = "translateY(0)"; (e.currentTarget as HTMLButtonElement).style.boxShadow = "0 8px 32px rgba(124,58,237,0.35)"; }}
-            >Voir mes projets →</button>
-            <button onClick={() => scrollTo("contact")} style={{
-              background: "transparent", border: "1px solid rgba(124,58,237,0.4)", color: "#F8FAFC",
-              fontFamily: "'Space Grotesk',sans-serif", fontWeight: 600, fontSize: 15,
-              padding: "14px 32px", borderRadius: 12, cursor: "pointer", transition: "border-color 0.2s, background 0.2s",
-            }}
-              onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.borderColor = "#7C3AED"; (e.currentTarget as HTMLButtonElement).style.background = "rgba(124,58,237,0.08)"; }}
-              onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.borderColor = "rgba(124,58,237,0.4)"; (e.currentTarget as HTMLButtonElement).style.background = "transparent"; }}
-            >Me contacter</button>
-          </div>
-        </div>
-
-        {/* scroll indicator */}
-        <div style={{ position: "absolute", bottom: 36, left: "50%", transform: "translateX(-50%)", display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
-          <span style={{ color: "#475569", fontFamily: "'Inter',sans-serif", fontSize: 12 }}>Scroll</span>
-          <div style={{ width: 1, height: 40, background: "linear-gradient(to bottom,#7C3AED,transparent)" }} />
-        </div>
-      </section>
-
-      {/* ── STATS ── */}
-      <section style={{ padding: "80px clamp(20px,8vw,140px)" }}>
-        <div className="stats-grid" style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 20 }}>
-          {STATS.map((s) => <StatCard key={s.label} {...s} />)}
-        </div>
-      </section>
-
-      {/* ── ABOUT ── */}
-      <section id="about" style={{ padding: "80px clamp(20px,8vw,140px)" }}>
-        <div ref={aboutRef} className={`section-fade${aboutVisible ? " visible" : ""}`}
-          style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 60, alignItems: "center" }}>
-          {/* Avatar */}
-          <div style={{ display: "flex", justifyContent: "center" }}>
-            <div style={{ position: "relative" }}>
-              <div style={{
-                width: 280, height: 280, borderRadius: "50%",
-                background: "linear-gradient(135deg,#7C3AED22,#06B6D422)",
-                border: "2px solid rgba(124,58,237,0.3)",
-                display: "flex", alignItems: "center", justifyContent: "center", fontSize: 100,
-              }}>👩🏽‍💻</div>
-              {/* floating badges */}
-              {[
-                { icon: "⚛️", label: "React", top: -10, right: -10, color: "#7C3AED" },
-                { icon: "📱", label: "Mobile", bottom: 20, left: -20, color: "#06B6D4" },
-                { icon: "📊", label: "Power BI", top: 60, left: -30, color: "#8B5CF6" },
-              ].map((b) => (
-                <div key={b.label} style={{
-                  position: "absolute", top: b.top, bottom: b.bottom, left: b.left, right: b.right,
-                  background: `${b.color}18`, border: `1px solid ${b.color}44`,
-                  borderRadius: 12, padding: "6px 12px", display: "flex", alignItems: "center", gap: 6,
-                  animation: "float 3s ease-in-out infinite", animationDelay: `${Math.random() * 1}s`,
-                }}>
-                  <span>{b.icon}</span>
-                  <span style={{ color: "#F8FAFC", fontFamily: "'Inter',sans-serif", fontSize: 12, fontWeight: 500 }}>{b.label}</span>
-                </div>
-              ))}
-              <style>{`@keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }`}</style>
-            </div>
-          </div>
-          {/* Text */}
-          <div>
-            <div style={{ color: "#7C3AED", fontFamily: "'JetBrains Mono',monospace", fontSize: 13, marginBottom: 12 }}>// À propos</div>
-            <h2 style={{ fontFamily: "'Space Grotesk',sans-serif", fontWeight: 700, fontSize: "clamp(26px,3vw,36px)", marginBottom: 20 }}>
-              Code, Data & Passion
-            </h2>
-            <p style={{ color: "#94A3B8", lineHeight: 1.8, marginBottom: 16, fontSize: 15 }}>
-              Avec 5 ans d'expérience, je développe des solutions numériques complètes — du backend robuste aux interfaces mobiles intuitives, en passant par des dashboards Power BI qui transforment des données brutes en décisions stratégiques.
-            </p>
-            <p style={{ color: "#94A3B8", lineHeight: 1.8, fontSize: 15 }}>
-              Je crois qu'un bon produit naît à l'intersection du code propre, d'une UX soignée et d'une data exploitable. Mon expertise couvre tout le stack JavaScript moderne, React Native pour le mobile et l'écosystème Microsoft Power Platform pour la business intelligence.
-            </p>
-            <div style={{ display: "flex", gap: 12, marginTop: 24, flexWrap: "wrap" }}>
-              {["JavaScript", "TypeScript", "React", "React Native", "Power BI", "Node.js"].map((t) => (
-                <span key={t} style={{
-                  background: "rgba(124,58,237,0.1)", border: "1px solid rgba(124,58,237,0.25)",
-                  color: "#A78BFA", borderRadius: 8, padding: "4px 12px",
-                  fontFamily: "'JetBrains Mono',monospace", fontSize: 12,
-                }}>{t}</span>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ── SKILLS ── */}
-      <section id="skills" style={{ padding: "80px clamp(20px,8vw,140px)", background: "rgba(124,58,237,0.03)", borderTop: "1px solid rgba(255,255,255,0.04)", borderBottom: "1px solid rgba(255,255,255,0.04)" }}>
-        <div style={{ textAlign: "center", marginBottom: 56 }}>
-          <div style={{ color: "#7C3AED", fontFamily: "'JetBrains Mono',monospace", fontSize: 13, marginBottom: 10 }}>// Mes outils</div>
-          <h2 style={{ fontFamily: "'Space Grotesk',sans-serif", fontWeight: 700, fontSize: "clamp(26px,3vw,36px)" }}>Compétences techniques</h2>
-        </div>
-        <div ref={skillsRef} className="skills-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 48 }}>
-          {["Frontend", "Mobile", "Backend", "Data"].map((cat) => (
-            <div key={cat}>
-              <div style={{
-                display: "inline-flex", alignItems: "center", gap: 8, marginBottom: 20,
-                color: "#F8FAFC", fontFamily: "'Space Grotesk',sans-serif", fontWeight: 600, fontSize: 15,
-              }}>
-                <span style={{ color: "#7C3AED" }}>{"▸"}</span> {cat}
-              </div>
-              {SKILLS.filter((s) => s.category === cat).map((s) => (
-                <SkillBar key={s.name} skill={s} visible={skillsVisible} />
-              ))}
-            </div>
-          ))}
-        </div>
-        {/* DevOps separate */}
-        <div style={{ marginTop: 40, maxWidth: 500 }}>
-          <div style={{ color: "#F8FAFC", fontFamily: "'Space Grotesk',sans-serif", fontWeight: 600, fontSize: 15, marginBottom: 20 }}>
-            <span style={{ color: "#7C3AED" }}>{"▸"}</span> DevOps
-          </div>
-          {SKILLS.filter((s) => s.category === "DevOps").map((s) => (
-            <SkillBar key={s.name} skill={s} visible={skillsVisible} />
-          ))}
-        </div>
-      </section>
-
-      {/* ── PROJECTS ── */}
-      <section id="projects" style={{ padding: "80px clamp(20px,8vw,140px)" }}>
-        <div style={{ textAlign: "center", marginBottom: 48 }}>
-          <div style={{ color: "#7C3AED", fontFamily: "'JetBrains Mono',monospace", fontSize: 13, marginBottom: 10 }}>// Mon travail</div>
-          <h2 style={{ fontFamily: "'Space Grotesk',sans-serif", fontWeight: 700, fontSize: "clamp(26px,3vw,36px)", marginBottom: 32 }}>Projets sélectionnés</h2>
-          {/* filters */}
-          <div style={{ display: "flex", justifyContent: "center", gap: 10, flexWrap: "wrap" }}>
-            {(["all", "web", "mobile", "data"] as const).map((f) => (
-              <button key={f} onClick={() => setActiveFilter(f)} style={{
-                background: activeFilter === f ? "linear-gradient(135deg,#7C3AED,#6D28D9)" : "rgba(255,255,255,0.04)",
-                border: activeFilter === f ? "none" : "1px solid rgba(255,255,255,0.1)",
-                color: activeFilter === f ? "#fff" : "#94A3B8",
-                fontFamily: "'Inter',sans-serif", fontSize: 13, fontWeight: 500,
-                padding: "8px 20px", borderRadius: 999, cursor: "pointer", transition: "all 0.2s",
-              }}>{f === "all" ? "Tous" : f === "web" ? "Web App" : f === "mobile" ? "Mobile" : "Data / BI"}</button>
-            ))}
-          </div>
-        </div>
-        <div className="projects-grid" style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 24 }}>
-          {filtered.map((p, i) => <ProjectCard key={p.title} project={p} delay={i * 80} />)}
-        </div>
-      </section>
-
-      {/* ── CONTACT ── */}
-      <section id="contact" style={{ padding: "80px clamp(20px,8vw,140px) 120px", background: "rgba(124,58,237,0.03)", borderTop: "1px solid rgba(255,255,255,0.04)" }}>
-        <div style={{ maxWidth: 640, margin: "0 auto", textAlign: "center" }}>
-          <div style={{ color: "#7C3AED", fontFamily: "'JetBrains Mono',monospace", fontSize: 13, marginBottom: 10 }}>// Travaillons ensemble</div>
-          <h2 style={{ fontFamily: "'Space Grotesk',sans-serif", fontWeight: 700, fontSize: "clamp(26px,3vw,40px)", marginBottom: 16 }}>
-            Un projet en tête ?
-          </h2>
-          <p style={{ color: "#94A3B8", fontSize: 16, lineHeight: 1.75, marginBottom: 48 }}>
-            Que ce soit pour une app web, mobile ou un dashboard BI, je serais ravie d'échanger sur votre vision.
-          </p>
-          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-            {[
-              { label: "Email", value: "sophie.mballa@dev.io", icon: "✉️" },
-              { label: "LinkedIn", value: "linkedin.com/in/sophie-mballa", icon: "💼" },
-              { label: "GitHub", value: "github.com/sophie-mballa", icon: "🐙" },
-            ].map((c) => (
-              <div key={c.label} style={{
-                background: "rgba(255,255,255,0.03)", border: "1px solid rgba(124,58,237,0.15)",
-                borderRadius: 12, padding: "16px 24px", display: "flex", alignItems: "center", gap: 16,
-                transition: "border-color 0.2s, background 0.2s", cursor: "pointer",
-              }}
-                onMouseEnter={e => { (e.currentTarget as HTMLDivElement).style.borderColor = "rgba(124,58,237,0.4)"; (e.currentTarget as HTMLDivElement).style.background = "rgba(124,58,237,0.06)"; }}
-                onMouseLeave={e => { (e.currentTarget as HTMLDivElement).style.borderColor = "rgba(124,58,237,0.15)"; (e.currentTarget as HTMLDivElement).style.background = "rgba(255,255,255,0.03)"; }}
+          <nav className="hidden md:flex items-center gap-8 text-sm font-medium">
+            {['About', 'Skills', 'Stack', 'Projects', 'Contact'].map((item) => (
+              <a 
+                key={item} 
+                href={`#${item.toLowerCase()}`} 
+                onClick={(e) => handleScroll(e, item.toLowerCase())}
+                className="hover:text-white transition-colors duration-200"
               >
-                <span style={{ fontSize: 22 }}>{c.icon}</span>
-                <div style={{ textAlign: "left" }}>
-                  <div style={{ color: "#475569", fontFamily: "'Inter',sans-serif", fontSize: 12 }}>{c.label}</div>
-                  <div style={{ color: "#F8FAFC", fontFamily: "'JetBrains Mono',monospace", fontSize: 14 }}>{c.value}</div>
+                {item === 'Projects' ? 'Réalisations' : item}
+              </a>
+            ))}
+          </nav>
+          <div className="hidden md:block">
+            <a 
+              href="#contact" 
+              onClick={(e) => handleScroll(e, 'contact')}
+              className="bg-orange-500 hover:bg-orange-600 text-black font-semibold px-6 py-2.5 rounded-full text-sm transition-all duration-200 shadow-lg shadow-orange-500/10 hover:scale-[1.02]"
+            >
+              Me contacter
+            </a>
+          </div>
+          <button onClick={() => setIsMenuOpen(!isMenuOpen)} className="md:hidden text-white focus:outline-none p-2" aria-label="Toggle Menu">
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">{isMenuOpen ? <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /> : <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />}</svg>
+          </button>
+        </div>
+        {isMenuOpen && (
+          <div className="md:hidden bg-black border-b border-zinc-900 px-6 py-6 absolute w-full left-0 animate-fadeIn z-50">
+            <nav className="flex flex-col gap-4 text-base font-medium mb-6">
+              {['About', 'Skills', 'Stack', 'Projects', 'Contact'].map((item) => (
+                <a 
+                  key={item} 
+                  href={`#${item.toLowerCase()}`} 
+                  onClick={(e) => handleScroll(e, item.toLowerCase())} 
+                  className="hover:text-white transition-colors py-2"
+                >
+                  {item === 'Projects' ? 'Réalisations' : item}
+                </a>
+              ))}
+            </nav>
+            <a 
+              href="#contact" 
+              onClick={(e) => handleScroll(e, 'contact')} 
+              className="block text-center bg-orange-500 text-black font-semibold px-6 py-3 rounded-full text-sm w-full"
+            >
+              Me contacter
+            </a>
+          </div>
+        )}
+      </header>
+
+      {/* 2. HERO SECTION */}
+      <section className="max-w-7xl mx-auto px-6 pt-12 md:pt-20 pb-16 flex flex-col justify-between min-h-[calc(100vh-80px)]">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center my-auto">
+          <div className="lg:col-span-8 space-y-6 md:space-y-8 max-w-3xl">
+            <div className="space-y-3">
+              <h2 className="text-xl sm:text-2xl font-bold text-white tracking-wide">
+                Ange Serena Ntsopgo
+              </h2>
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-orange-500/20 bg-orange-500/5 text-orange-400 text-xs font-medium tracking-wide">
+                <span className="w-1.5 h-1.5 rounded-full bg-orange-500 animate-pulse"></span>Disponible pour de nouveaux projets
+              </div>
+            </div>
+            <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-extrabold text-white tracking-tight leading-[1.1]">
+              Je construis des <span className="text-orange-500 inline-block">produits digitaux</span> qui ont du sens.
+            </h1>
+            <p className="text-base sm:text-lg md:text-xl text-zinc-400 leading-relaxed max-w-2xl font-normal">
+              Développeur <strong className="text-zinc-200 font-semibold">fullstack web & mobile</strong>, <strong className="text-zinc-200 font-semibold">data analyst</strong> et expert <strong className="text-zinc-200 font-semibold">PowerBI</strong>. Je transforme des idées en applications rapides, fiables et pilotées par la donnée.
+            </p>
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 pt-2">
+              <a 
+                href="#projects" 
+                onClick={(e) => handleScroll(e, 'projects')}
+                className="bg-orange-500 hover:bg-orange-600 text-black font-semibold px-8 py-4 rounded-full flex items-center justify-center gap-2 transition-all duration-200 text-base shadow-lg shadow-orange-500/10 group"
+              >
+                Voir mes projets <svg className="w-4 h-4 transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M4.5 19.5l15-15m0 0H8.25m11.25 0v11.25" /></svg>
+              </a>
+              <a href="/cv.pdf" download className="border border-zinc-900 hover:border-zinc-800 bg-zinc-950/40 hover:bg-zinc-900/60 text-zinc-200 px-8 py-4 rounded-full flex items-center justify-center gap-2 transition-all duration-200 text-base">
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg>Télécharger le CV
+              </a>
+            </div>
+          </div>
+          <div className="lg:col-span-4 flex justify-center lg:justify-end mt-6 lg:mt-0">
+            <div className="w-64 h-80 sm:w-72 sm:h-96 rounded-3xl border border-zinc-800/80 bg-gradient-to-br from-zinc-950/60 to-zinc-950/20 overflow-hidden backdrop-blur-sm relative group transition-all duration-300 hover:border-orange-500/30 shadow-2xl">
+              <div className="absolute inset-0 bg-orange-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500 blur-xl"></div>
+              <img 
+                src={photoProfil} 
+                alt="Ange Serena Ntsopgo" 
+                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+              />
+            </div>
+          </div>
+        </div>
+        <div className="mt-16 lg:mt-24 border border-zinc-900 bg-zinc-950/40 backdrop-blur-sm rounded-2xl p-6 sm:p-8 grid grid-cols-2 md:grid-cols-4 gap-y-8 gap-x-4 divide-y-0 md:divide-x divide-zinc-900 relative z-10">
+          {stats.map((stat, index) => (
+            <div key={index} className={`flex flex-col justify-center px-2 sm:px-4 ${index % 2 === 1 ? 'border-l border-zinc-900 md:border-l-0' : ''}`}>
+              <span className="text-3xl sm:text-4xl font-bold text-orange-500 mb-1 tracking-tight">{stat.value}</span>
+              <span className="text-[10px] sm:text-xs font-bold text-zinc-500 tracking-widest uppercase">{stat.label}</span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* 3. À PROPOS SECTION */}
+      <section id="about" className="max-w-7xl mx-auto px-6 py-20 md:py-28 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center border-t border-zinc-900/60 relative z-10">
+        <div className="lg:col-span-7 space-y-6 max-w-2xl">
+          <div className="flex items-center gap-3 text-xs font-bold tracking-widest text-orange-500 uppercase">
+            <span className="w-8 h-[1px] bg-orange-500 inline-block"></span>À propos
+          </div>
+          <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-white tracking-tight leading-[1.15]">
+            Code, data & <br className="hidden sm:inline" />
+            <span className="text-orange-500">exécution rigoureuse.</span>
+          </h2>
+          <div className="space-y-4 text-base md:text-lg text-zinc-400 leading-relaxed font-normal">
+            <p>Je conçois des applications web et mobiles de bout en bout, et j'aide les équipes à décider plus vite grâce à la data et aux dashboards PowerBI. Priorité : des interfaces fluides, performantes et maintenables.</p>
+            <p className="text-zinc-500 text-sm md:text-base">De la maquette à la mise en production : architecture, accessibilité, tests, SEO et suivi des performances.</p>
+          </div>
+        </div>
+        <div className="lg:col-span-5 w-full">
+          <div className="w-full rounded-2xl border border-zinc-800/60 bg-[#0d0d0d]/90 backdrop-blur-sm shadow-2xl overflow-hidden font-mono text-sm relative group transition-all duration-300 hover:border-orange-500/10">
+            <div className="px-5 py-4 border-b border-zinc-900 flex items-center gap-4 bg-[#080808]/50">
+              <div className="flex items-center gap-2"><span className="w-3 h-3 rounded-full bg-orange-500/90 block"></span><span className="w-3 h-3 rounded-full bg-zinc-800 block"></span><span className="w-3 h-3 rounded-full bg-zinc-800 block"></span></div>
+              <span className="text-xs text-zinc-500 tracking-wide select-none">~/profile.ts</span>
+            </div>
+            <div className="p-6 overflow-x-auto whitespace-pre scrolling-touch">
+              <code className="text-zinc-300 block leading-relaxed">
+                <span className="text-orange-500 font-semibold">const</span> <span className="text-white">me</span> = {'{'} <br />
+                &nbsp;&nbsp;<span className="text-orange-400">role</span>: <span className="text-zinc-400">"Fullstack & Data"</span>,<br />
+                &nbsp;&nbsp;<span className="text-orange-400">stack</span>: <span className="text-zinc-400">[</span><span className="text-zinc-300">"React"</span><span className="text-zinc-500">, </span><span className="text-zinc-300">"TypeScript"</span><span className="text-zinc-400">]</span><br />
+                {'};'}
+              </code>
+            </div>
+            <div className="px-4 pb-3 pt-1 flex items-center justify-between text-zinc-700 bg-[#0d0d0d]">
+              <span className="text-[10px] select-none cursor-pointer hover:text-zinc-500">◀</span>
+              <div className="w-full mx-3 h-1.5 rounded-full bg-zinc-900 relative overflow-hidden">
+                <div className="absolute top-0 left-0 h-full w-2/5 bg-zinc-700/60 rounded-full"></div>
+              </div>
+              <span className="text-[10px] select-none cursor-pointer hover:text-zinc-500">▶</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 4. COMPÉTENCES SECTION */}
+      <section id="skills" className="max-w-7xl mx-auto px-6 py-20 md:py-28 border-t border-zinc-900/60 relative z-10">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-16">
+          <div className="space-y-4 max-w-xl">
+            <div className="flex items-center gap-3 text-xs font-bold tracking-widest text-orange-500 uppercase">
+              <span className="w-8 h-[1px] bg-orange-500 inline-block"></span>Compétences
+            </div>
+            <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-white tracking-tight">Ce que je sais <span className="text-orange-500">faire</span>.</h2>
+          </div>
+          <p className="text-zinc-500 text-sm md:text-base max-w-sm font-normal leading-relaxed md:mb-1">Six expertises complémentaires pour livrer un produit complet, du design à la donnée.</p>
+        </div>
+        <div className="border border-zinc-900 bg-zinc-950/20 rounded-3xl p-8 md:p-12 backdrop-blur-sm">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-12 gap-y-16">
+            {competences.map((comp, idx) => (
+              <div key={idx} className="space-y-4 group">
+                <div className="w-10 h-10 rounded-xl border border-orange-500/20 bg-orange-500/5 flex items-center justify-center transition-all duration-300 group-hover:border-orange-500/40 group-hover:bg-orange-500/10">{comp.icon}</div>
+                <div className="space-y-2">
+                  <h3 className="text-lg font-bold text-white tracking-wide group-hover:text-orange-400 transition-colors duration-200">{comp.title}</h3>
+                  <p className="text-sm text-zinc-400 leading-relaxed font-normal">{comp.description}</p>
+                </div>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {comp.tags.map((tag, tIdx) => (
+                    <span key={tIdx} className="px-2.5 py-1 rounded-md border border-zinc-800/80 bg-zinc-900/30 text-[11px] font-mono text-zinc-500 tracking-wide">{tag}</span>
+                  ))}
                 </div>
               </div>
             ))}
           </div>
-          <button style={{
-            marginTop: 40, background: "linear-gradient(135deg,#7C3AED,#06B6D4)", border: "none",
-            color: "#fff", fontFamily: "'Space Grotesk',sans-serif", fontWeight: 700, fontSize: 16,
-            padding: "16px 48px", borderRadius: 12, cursor: "pointer",
-            boxShadow: "0 8px 32px rgba(124,58,237,0.35)", transition: "transform 0.2s, box-shadow 0.2s",
-          }}
-            onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.transform = "translateY(-2px)"; (e.currentTarget as HTMLButtonElement).style.boxShadow = "0 14px 44px rgba(124,58,237,0.5)"; }}
-            onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.transform = "translateY(0)"; (e.currentTarget as HTMLButtonElement).style.boxShadow = "0 8px 32px rgba(124,58,237,0.35)"; }}
-          >Envoyer un message ✉️</button>
         </div>
       </section>
 
-      {/* ── FOOTER ── */}
-      <footer style={{
-        borderTop: "1px solid rgba(255,255,255,0.06)", padding: "24px clamp(20px,8vw,140px)",
-        display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12,
-      }}>
-        <span style={{ color: "#475569", fontFamily: "'JetBrains Mono',monospace", fontSize: 13 }}>
-          {"<Sophie.dev /> © 2025"}
-        </span>
-        <span style={{ color: "#475569", fontFamily: "'Inter',sans-serif", fontSize: 13 }}>
-          Crafted with ⚛️ React + TypeScript
-        </span>
-      </footer>
-    </>
+      {/* 5. STACK SECTION */}
+      <section id="stack" className="py-20 border-t border-zinc-900/60 relative z-10 overflow-hidden">
+        <div className="max-w-7xl mx-auto px-6 mb-12">
+          <div className="space-y-4">
+            <div className="flex items-center gap-3 text-xs font-bold tracking-widest text-orange-500 uppercase">
+              <span className="w-8 h-[1px] bg-orange-500 inline-block"></span>Stack
+            </div>
+            <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-white tracking-tight">Outils du <span className="text-orange-500">quotidien</span>.</h2>
+          </div>
+        </div>
+
+        <div className="w-full relative bg-zinc-950/10 py-4 border-y border-zinc-900/30">
+          <div className="absolute left-0 top-0 bottom-0 w-24 bg-gradient-to-r from-black to-transparent z-20 pointer-events-none"></div>
+          <div className="absolute right-0 top-0 bottom-0 w-24 bg-gradient-to-l from-black to-transparent z-20 pointer-events-none"></div>
+          <div className="animate-marquee flex w-max">
+            <div className="flex items-center gap-4 pr-4">
+              {tools.map((tool, idx) => (
+                <div key={`set1-${idx}`} className="flex items-center gap-2 px-5 py-2.5 rounded-full border border-zinc-900/80 bg-zinc-950/40 font-mono text-xs sm:text-sm text-zinc-400 select-none whitespace-nowrap hover:border-orange-500/20 hover:text-white transition-colors">
+                  <span className="text-orange-500/60 font-bold">#</span>{tool}
+                </div>
+              ))}
+            </div>
+            <div className="flex items-center gap-4 pr-4" aria-hidden="true">
+              {tools.map((tool, idx) => (
+                <div key={`set2-${idx}`} className="flex items-center gap-2 px-5 py-2.5 rounded-full border border-zinc-900/80 bg-zinc-950/40 font-mono text-xs sm:text-sm text-zinc-400 select-none whitespace-nowrap hover:border-orange-500/20 hover:text-white transition-colors">
+                  <span className="text-orange-500/60 font-bold">#</span>{tool}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="max-w-7xl mx-auto px-6 mt-10">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+            {tools.map((tool, idx) => (
+              <div key={idx} className="group rounded-2xl border border-zinc-900 bg-zinc-950/40 px-4 py-5 text-center backdrop-blur-sm transition-all duration-200 hover:border-orange-500/30 hover:bg-zinc-900/40">
+                <span className="block text-orange-500/70 font-mono text-xs mb-2">#</span>
+                <span className="text-sm sm:text-base font-medium text-zinc-200 group-hover:text-white">{tool}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 6. PROJETS / RÉALISATIONS SECTION */}
+      <section id="projects" className="max-w-7xl mx-auto px-6 py-20 md:py-28 border-t border-zinc-900/60 relative z-10">
+        <div className="space-y-4 mb-16">
+          <div className="flex items-center gap-3 text-xs font-bold tracking-widest text-orange-500 uppercase">
+            <span className="w-8 h-[1px] bg-orange-500 inline-block"></span>Projets
+          </div>
+          <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-white tracking-tight">
+            Sélection de <span className="text-orange-500">réalisations</span>.
+          </h2>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {projects.map((project, idx) => (
+            <a 
+              key={idx} 
+              href={project.link}
+              className={`border border-zinc-900 bg-zinc-950/10 hover:bg-zinc-900/20 backdrop-blur-sm rounded-2xl flex flex-col justify-between group transition-all duration-300 hover:border-zinc-800/80 overflow-hidden ${
+                idx === 6 ? 'md:col-span-2' : ''
+              }`}
+            >
+              <div className={`w-full h-48 sm:h-64 overflow-hidden border-b border-zinc-900/80 relative ${project.imageClass ? 'bg-zinc-900/40' : ''}`}>
+                <img 
+                  src={project.image} 
+                  alt={project.title} 
+                  className={`w-full h-full transition-transform duration-500 ease-out group-hover:scale-[1.03] ${project.imageClass ?? 'object-cover object-top'}`}
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-zinc-950/40 to-transparent pointer-events-none" />
+              </div>
+
+              <div className="p-6 sm:p-8 flex-1 flex flex-col justify-between">
+                <div className="flex items-start justify-between mb-6">
+                  <span className="px-3 py-1 rounded-md border border-orange-500/20 bg-orange-500/5 font-mono text-[11px] text-orange-400 tracking-wide">
+                    {project.category}
+                  </span>
+                  <svg className="w-5 h-5 text-zinc-600 group-hover:text-orange-500 transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all duration-300" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 19.5l15-15m0 0H8.25m11.25 0v11.25" />
+                  </svg>
+                </div>
+                <div className="space-y-2">
+                  <h3 className="text-xl font-bold text-white tracking-wide group-hover:text-orange-400 transition-colors duration-200">
+                    {project.title}
+                  </h3>
+                  <p className="text-sm text-zinc-400 leading-relaxed font-normal max-w-xl">
+                    {project.description}
+                  </p>
+                </div>
+              </div>
+            </a>
+          ))}
+        </div>
+      </section>
+
+      {/* 7. CONTACT SECTION */}
+      <section id="contact" className="max-w-7xl mx-auto px-6 py-20 pb-28 border-t border-zinc-900/60 relative z-10">
+        <div className="max-w-4xl mx-auto border border-zinc-900 bg-zinc-950/30 backdrop-blur-sm rounded-3xl p-10 md:p-16 text-center space-y-8 relative overflow-hidden">
+          <div className="absolute inset-0 bg-orange-500/[0.01] pointer-events-none"></div>
+          
+          <div className="flex items-center justify-center gap-3 text-xs font-bold tracking-widest text-orange-500 uppercase">
+            <span className="w-8 h-[1px] bg-orange-500 inline-block"></span>
+            Contact
+          </div>
+          
+          <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-white tracking-tight max-w-2xl mx-auto leading-[1.15]">
+            Discutons de votre <span className="text-orange-500">prochain projet</span>.
+          </h2>
+          
+          <p className="text-sm sm:text-base text-zinc-400 max-w-md mx-auto leading-relaxed">
+            Une idée, un produit à lancer, un dashboard à construire ? Je serais ravi d'en parler.
+          </p>
+
+          <div className="flex flex-wrap items-center justify-center gap-4 pt-4">
+            <a 
+              href="mailto:angentsopgo@gmail.com" 
+              className="bg-orange-500 hover:bg-orange-600 text-black font-semibold px-6 py-3.5 rounded-xl flex items-center gap-2.5 transition-all duration-200 text-sm shadow-lg shadow-orange-500/5"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0l-7.5-4.615a2.25 2.25 0 01-1.07-1.916V6.75" />
+              </svg>
+              angentsopgo@gmail.com
+            </a>
+            
+            <a 
+              href="https://github.com/tsogoserena" 
+              target="_blank" 
+              rel="noopener noreferrer" 
+              className="border border-zinc-900 bg-zinc-950/60 hover:bg-zinc-900/60 text-zinc-200 px-6 py-3.5 rounded-xl flex items-center gap-2.5 transition-all duration-200 text-sm font-medium"
+            >
+              <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                <path fillRule="evenodd" clipRule="evenodd" d="M12 2C6.477 2 2 6.477 2 12c0 4.42 2.865 8.166 6.839 9.489.5.092.682-.217.682-.482 0-.237-.008-.866-.013-1.7-2.782.603-3.369-1.34-3.369-1.34-.454-1.156-1.11-1.462-1.11-1.462-.908-.62.069-.061.069-.061 1.003.07 1.531 1.03 1.531 1.03.892 1.529 2.341 1.087 2.91.831.092-.646.35-1.086.636-1.336-2.22-.253-4.555-1.11-4.555-4.943 0-1.091.39-1.984 1.029-2.683-.103-.253-.446-1.27.098-2.647 0 0 .84-.269 2.75 1.025A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.294 2.747-1.025 2.747-1.025.546 1.377.203 2.394.1 2.647.64.699 1.028 1.592 1.028 2.683 0 3.842-2.339 4.687-4.566 4.935.359.309.678.919.678 1.852 0 1.336-.012 2.415-.012 2.743 0 .267.18.579.688.481C19.137 20.162 22 16.418 22 12c0-5.523-4.477-10-10-10z"/>
+              </svg>
+              GitHub
+            </a>
+
+            <a 
+              href="https://www.linkedin.com/in/ange-ntsopgo-5b0723426/" 
+              target="_blank" 
+              rel="noopener noreferrer" 
+              className="border border-zinc-900 bg-zinc-950/60 hover:bg-zinc-900/60 text-zinc-200 px-6 py-3.5 rounded-xl flex items-center gap-2.5 transition-all duration-200 text-sm font-medium"
+            >
+              <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/>
+              </svg>
+              LinkedIn
+            </a>
+            <p className='font-bold text-white'>659209647 / 653223460</p>
+          </div>
+        </div>
+        <p className="text-center text-[11px] text-zinc-700 tracking-wide pt-12">© 2026 Serena.dev. Tous droits réservés.</p>
+      </section>
+
+    </div>
   );
 }
